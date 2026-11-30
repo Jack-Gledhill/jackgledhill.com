@@ -34,6 +34,20 @@ export namespace Homepage {
             tags: ["React", "Tailwind"]
         },
         {
+            title: "HackSheffield 11",
+            subtitle: "Technical Lead",
+            description:
+                "Returned to the HackSheffield Organising Team to take charge of tech at Sheffield's 11th annual hackathon. This year saw over 110 attendees, 31 projects, 21 prizes, 13 organisers and 11 volunteers!",
+            draft: false,
+            date: {
+                start: new Date(2026, 4),
+                end: new Date(2026, 11)
+            },
+            links: {
+                website: "hacksheffield.uk"
+            }
+        },
+        {
             title: "b:friend",
             subtitle: "Web Developer Intern",
             description:
@@ -128,7 +142,7 @@ export namespace Homepage {
             subtitle: "Hackathon Project",
             description:
                 "An LLM-powered iOS app that gamifies urban exploration. When a user opens the app, the Claude API takes the user's current location and gives the user clues for a nearby location. The user must then find the spot and snap a photo to complete the quest.",
-            draft: true,
+            draft: false,
             date: {
                 start: new Date(2026, 11),
                 end: new Date(2026, 11)
