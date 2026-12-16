@@ -19,15 +19,18 @@ jobs:
     permissions:
       packages: write
     steps:
-      - name: Ensure repo name is lowercase
+      - name: Setup environment variables
         run: |
           echo "REPO=${GITHUB_REPOSITORY@L}" >> "${GITHUB_ENV}"
-
-      - name: Ensure branch/tag name is Docker-friendly
-        run: |
+          echo "GHCR_BASE=ghcr.io/${GITHUB_REPOSITORY@L}" >> "${GITHUB_ENV}"
           export REPLACE="/"
           export REPLACEWITH="_"
           echo "REF=${GITHUB_REF_NAME//${REPLACE}/${REPLACEWITH}}" >> "${GITHUB_ENV}"
+          
+          echo "BUILD_ENV=development" >> "${GITHUB_ENV}"
+          if [ "${GITHUB_EVENT_NAME}" == "release" ] then
+            echo "BUILD_ENV=production" >> "${GITHUB_ENV}"
+          fi
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
@@ -45,9 +48,8 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Triggered by every commit
-      # Creates images for the commit's hash and branch name
-      - name: Push to commit hash and branch name
+      # Creates images for the branch/tag/release name, commit hash and latest for releases
+      - name: Build image and push to ghcr.io
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -55,37 +57,10 @@ jobs:
           platforms: ${{ matrix.platform }}
           build-args: |
             COMMIT=${{ github.sha }}
-            ENVIRONMENT=development
+            ENVIRONMENT=${{ env.BUILD_ENV }}
             RELEASE=${{ env.REF }}
-          tags: ghcr.io/${{ env.REPO }}:${{ github.sha }},ghcr.io/${{ env.REPO }}:${{ env.REF }}
-        if: ${{ github.ref_type == 'branch' }}
-
-      # Only triggered by commits to tags
-      # Creates images for the tag name only
-      - name: Push to tag name only
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          platforms: ${{ matrix.platform }}
-          build-args: |
-            COMMIT=${{ github.sha }}
-            ENVIRONMENT=staging
-            RELEASE=${{ env.REF }}
-          tags: ghcr.io/${{ env.REPO }}:${{ env.REF }}
-        if: ${{ github.ref_type == 'tag' && github.event_name == 'push' }}
-
-      # Only triggered when a release is published
-      # Creates images for the tag name and the latest tag
-      - name: Push to tag name and latest
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          platforms: ${{ matrix.platform }}
-          build-args: |
-            COMMIT=${{ github.sha }}
-            ENVIRONMENT=production
-            RELEASE=${{ env.REF }}
-          tags: ghcr.io/${{ env.REPO }}:${{ env.REF }},ghcr.io/${{ env.REPO }}:latest
-        if: ${{ github.event_name == 'release' }}
+          tags: |
+            ${{ github.ref_type == 'branch' && format('{0}:{1}', env.GHCR_BASE, github.sha) || '' }}
+            ${{ github.ref_type == 'branch' && format('{0}:{1}', env.GHCR_BASE, env.REF) || '' }}
+            ${{ github.event_name == 'release' && format('{0}:latest', env.GHCR_BASE) || '' }}
+            ${{ (github.ref_type == 'tag' || github.event_name == 'release') && format('{0}:{1}', env.GHCR_BASE, env.REF) || '' }}
